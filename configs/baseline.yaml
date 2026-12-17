@@ -1,0 +1,19 @@
+models:
+  vad: silero-vad
+  asr: openai/whisper-small
+  diarization: pyannote/speaker-diarization-3.1
+  emotion: superb/wav2vec2-base-superb-er
+  events: MIT/ast-finetuned-audioset-10-10-0.4593
+  spoof: clovaai/aasist (AASIST.pth)
+thresholds:
+  spoof: 0.5
+  event_score: 0.3
+  min_region_s: 0.3
+keywords:
+  office: [office, meeting, desk, ऑफिस, दफ्तर, मीटिंग]
+  street: [road, street, traffic, सड़क, ट्रैफिक]
+  field: [field, border, patrol, मैदान, सीमा]
+  radio_room: [radio, base, over and out, रेडियो, बेस]
+  home: [home, house, kitchen, घर, रसोई]
+  vehicle: [car, driving, bus, गाड़ी, बस]
+  market: [market, shop, bazaar, बाज़ार, दुकान]
