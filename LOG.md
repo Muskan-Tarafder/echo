@@ -331,3 +331,8 @@ takes over. The user never sees an unchecked answer.
 - Uploading your own audio does nothing yet: the page says so. No accuracy numbers appear anywhere.
 - To swap in real audio later, replace the mp3 files in `web/public/samples/` and keep the timings in the scene file in step.
 - Not checked in a browser yet (the Chrome extension was not connected). It builds cleanly.
+
+### Voices and layout pass
+- Replaced the tone-based audio with real spoken Hindi/Hinglish using the Hindi voice that ships with macOS (Lekha). English words are written in Devanagari first so they sound natural. The second speaker is the same voice lowered in pitch; the "cloned" turns are the same voice with the phase smeared so it sounds slightly synthetic. It is still text-to-speech, not real people.
+- Timings in every scene now follow the real length of each spoken line.
+- Layout: one shared column, home page shortened (full transcript lives in the Console), alerts sit beside their spectrogram, fixed the Attack lab page overflowing sideways.

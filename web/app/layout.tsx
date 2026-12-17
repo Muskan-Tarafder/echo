@@ -28,8 +28,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main>{children}</main>
         <footer className="foot">
           <p>
-            The scenes on this site are precomputed examples built from generated, placeholder
-            audio. No real calls are used.
+            The scenes on this site are precomputed examples. The voices are generated and no real
+            calls are used.
           </p>
         </footer>
       </body>

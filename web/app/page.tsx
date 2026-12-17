@@ -17,6 +17,16 @@ export default function Home() {
 
       <HomeDemo />
 
+      <section className="steps">
+        <h2>How Echo reads a call</h2>
+        <ol>
+          <li><strong>Listen</strong><span>Finds speech, separates speakers and marks where each person talks.</span></li>
+          <li><strong>Transcribe</strong><span>Writes down Hindi, English and mid-sentence switches, with the language of each turn.</span></li>
+          <li><strong>Check</strong><span>Scores each turn for synthetic voices, edit seams and background that does not fit.</span></li>
+          <li><strong>Explain</strong><span>Every alert names the turns it came from, so you can play the moment and judge for yourself.</span></li>
+        </ol>
+      </section>
+
       <section className="three">
         <div>
           <h2>A voice that isn&rsquo;t the person</h2>

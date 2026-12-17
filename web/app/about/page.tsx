@@ -20,8 +20,9 @@ export default function About() {
       </p>
       <h2>Where the examples come from</h2>
       <p>
-        Every call on this site was generated. The audio is a stand-in sound track, and the
-        scenes are precomputed examples that show the shape of Echo&rsquo;s output. No real
+        Every call on this site was written and generated for the purpose. The voices are
+        synthetic and the scenes are precomputed examples that show the shape of Echo&rsquo;s
+        output. No real
         phone calls, and no recordings of real people, are used.
       </p>
       <h2>Status</h2>

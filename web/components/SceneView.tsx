@@ -92,9 +92,9 @@ function Instrument({
 }
 
 export default function SceneView({
-  entry, profile, compact = false, revealed = true, scanning = false, autoLabel,
+  entry, profile, compact = false, feature = false, revealed = true, scanning = false, autoLabel,
 }: {
-  entry: Entry; profile: ProfileName; compact?: boolean; revealed?: boolean;
+  entry: Entry; profile: ProfileName; compact?: boolean; feature?: boolean; revealed?: boolean;
   scanning?: boolean; autoLabel?: string;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -145,7 +145,7 @@ export default function SceneView({
   const speakers = new Set(entry.scene.segments.map((s) => s.speaker)).size;
 
   return (
-    <section className={`scene ${compact ? "compact" : ""}`}>
+    <section className={`scene ${compact ? "compact" : ""} ${feature ? "feature" : ""}`}>
       <audio
         ref={audio} src={entry.audio} preload="metadata"
         onPlay={() => {
@@ -187,7 +187,7 @@ export default function SceneView({
             {alerts.length === 0 ? (
               <p className="ok"><b>No alerts.</b> Nothing in this scene crossed the {profile} threshold.</p>
             ) : (
-              <p className="bad"><b>{alerts.length} {alerts.length === 1 ? "alert" : "alerts"}.</b> {alerts.map((a) => alertLabel[a.type]).join(", ")}.</p>
+              <p className="bad"><b>{alerts.length} {alerts.length === 1 ? "alert" : "alerts"}.</b> {Array.from(new Set(alerts.map((a) => alertLabel[a.type]))).join(", ")}.</p>
             )}
             {hidden > 0 && (
               <p className="quiet">{hidden} lower-confidence {hidden === 1 ? "note is" : "notes are"} hidden under the {profile} profile (alert threshold {profiles[profile].deepfake}).</p>
@@ -195,31 +195,34 @@ export default function SceneView({
           </div>
 
           {alerts.map((a) => (
-            <article key={a.id} className="alert">
+            <article key={a.id} className={`alert ${!compact && a.evidence.saliency ? "has-spec" : ""}`}>
               <header>
                 <h3>{alertLabel[a.type]}</h3>
                 <span className="score">{Math.round(a.score * 100)}%</span>
               </header>
-              <p className="when">{clock(a.t[0])} to {clock(a.t[1])}</p>
-              <p>{a.rationale}</p>
-              {!compact && (
-                <>
+              <div className="alert-text">
+                <p className="when">{a.t[0].toFixed(1)}s to {a.t[1].toFixed(1)}s</p>
+                <p>{a.rationale}</p>
+                {!compact && (
                   <dl className="signals">
                     {Object.entries(a.evidence.signals).map(([k, v]) => (
                       <div key={k}><dt>{pretty(k)}</dt><dd>{v.toFixed(2)}</dd></div>
                     ))}
                   </dl>
-                  {a.evidence.saliency && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img className="spec" src={a.evidence.saliency} alt={`Spectrogram with the ${alertLabel[a.type]} region outlined`} loading="lazy" />
-                  )}
-                </>
+                )}
+                <button className="link" onClick={() => seek(a.t[0] - 1.5)}>Play the flagged moment</button>
+              </div>
+              {!compact && a.evidence.saliency && (
+                <figure className="spec">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={a.evidence.saliency} alt={`Spectrogram with the ${alertLabel[a.type]} region outlined`} loading="lazy" />
+                  <figcaption>Spectrogram, flagged region outlined</figcaption>
+                </figure>
               )}
-              <button className="link" onClick={() => seek(a.t[0] - 1.5)}>Play the flagged moment</button>
             </article>
           ))}
 
-          {!compact && (
+          {!compact && !feature && (
             <>
               <div className="summary">
                 <p>
@@ -261,6 +264,11 @@ export default function SceneView({
                 </div>
               )}
             </>
+          )}
+          {feature && (
+            <p className="open-full">
+              <a href={`/console/?scene=${entry.id}`}>Open the full analysis with transcript and questions</a>
+            </p>
           )}
         </>
       )}

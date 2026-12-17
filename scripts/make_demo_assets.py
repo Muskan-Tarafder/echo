@@ -363,11 +363,15 @@ scene(
 
 def spectrogram_png(audio, alert_t, path):
     f, t, s = sps.spectrogram(audio, SR, nperseg=512, noverlap=384)
-    fig, ax = plt.subplots(figsize=(7, 2.2), dpi=110)
+    fig, ax = plt.subplots(figsize=(7, 2.2), dpi=110, facecolor="#13211f")
+    ax.set_facecolor("#13211f")
+    ax.tick_params(colors="#b3c6bf")
+    for spine in ax.spines.values():
+        spine.set_color("#3a504a")
     ax.pcolormesh(t, f / 1000, 10 * np.log10(s + 1e-10), shading="auto", cmap="magma")
     ax.axvspan(alert_t[0], alert_t[1], facecolor="none", edgecolor="#ffffff", lw=1.6)
-    ax.set_xlabel("seconds")
-    ax.set_ylabel("kHz")
+    ax.set_xlabel("seconds", color="#b3c6bf")
+    ax.set_ylabel("kHz", color="#b3c6bf")
     fig.tight_layout()
     fig.savefig(path)
     plt.close(fig)

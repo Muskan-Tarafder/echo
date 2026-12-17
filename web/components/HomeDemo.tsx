@@ -12,7 +12,7 @@ export default function HomeDemo() {
         <p>Press play. The marked stretch is where the caller&rsquo;s voice stops being theirs.</p>
         <ProfileSwitch value={profile} onChange={setProfile} />
       </div>
-      <SceneView entry={sceneById("loan")} profile={profile} />
+      <SceneView entry={sceneById("loan")} profile={profile} feature />
     </section>
   );
 }
