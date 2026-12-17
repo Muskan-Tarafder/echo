@@ -15,12 +15,16 @@ dependencies = [
 [project.optional-dependencies]
 hub = ["huggingface_hub"]
 codec = ["imageio-ffmpeg"]
+viz = ["matplotlib"]
 baseline = ["torch", "transformers", "openai-whisper", "silero-vad", "pyannote.audio"]
 dev = ["pytest", "ruff", "black", "pre-commit"]
 
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
+
+[tool.setuptools.package-data]
+"echo.reason" = ["prompts/*.txt"]
 
 [tool.setuptools.packages.find]
 include = ["echo*", "eval*"]
