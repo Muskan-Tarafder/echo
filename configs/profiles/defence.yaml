@@ -1,0 +1,6 @@
+name: defence
+thresholds:
+  deepfake: 0.35
+  splice: 0.35
+  speaker_inconsistency: 0.35
+  env_mismatch: 0.45

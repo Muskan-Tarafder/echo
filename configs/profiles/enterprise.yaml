@@ -1,0 +1,6 @@
+name: enterprise
+thresholds:
+  deepfake: 0.7
+  splice: 0.7
+  speaker_inconsistency: 0.7
+  env_mismatch: 0.75

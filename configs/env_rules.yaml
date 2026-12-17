@@ -1,0 +1,29 @@
+settings:
+  office:
+    keywords: [office, meeting, desk, colleague, ऑफिस, दफ्तर, मीटिंग]
+    expect: [keyboard, office_hum, phone_ring]
+    clash: [traffic, horn, wind, crowd, siren, vehicle_engine]
+  street:
+    keywords: [road, street, traffic, signal, सड़क, ट्रैफिक]
+    expect: [traffic, horn, crowd, siren]
+    clash: [keyboard, office_hum, radio_static]
+  field:
+    keywords: [field, border, patrol, ground, मैदान, सीमा]
+    expect: [wind, vehicle_engine, footsteps, birds]
+    clash: [keyboard, office_hum, phone_ring, tv_background_speech]
+  radio_room:
+    keywords: [radio, base, over and out, रेडियो, बेस]
+    expect: [radio_static, office_hum, alarm]
+    clash: [crowd, music, horn, traffic]
+  home:
+    keywords: [home, house, kitchen, घर, रसोई]
+    expect: [tv_background_speech, door, dog]
+    clash: [traffic, siren, wind, radio_static]
+  vehicle:
+    keywords: [car, driving, bus, गाड़ी, बस]
+    expect: [vehicle_engine, horn, wind]
+    clash: [keyboard, office_hum, tv_background_speech]
+  market:
+    keywords: [market, shop, bazaar, बाज़ार, दुकान]
+    expect: [crowd, music, horn]
+    clash: [keyboard, office_hum, radio_static]

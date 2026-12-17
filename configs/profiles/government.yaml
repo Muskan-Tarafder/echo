@@ -1,0 +1,6 @@
+name: government
+thresholds:
+  deepfake: 0.5
+  splice: 0.5
+  speaker_inconsistency: 0.5
+  env_mismatch: 0.6
