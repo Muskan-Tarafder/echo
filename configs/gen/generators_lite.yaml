@@ -1,0 +1,3 @@
+generators:
+  indic_parler_tts: {role: train, langs: [hi, en], clones: false}
+  mms_tts: {role: heldout, langs: [hi, en], clones: false}
