@@ -81,7 +81,12 @@ class LLMClient:
         payload = {"model": provider.model, "messages": messages, **params}
         headers = self._headers(provider)
         for attempt in range(self.config.max_retries + 1):
-            status, body = self.transport(url, headers, payload, self.config.timeout_s)
+            try:
+                status, body = self.transport(
+                    url, headers, payload, self.config.timeout_s
+                )
+            except (requests.RequestException, OSError) as error:
+                raise LLMError(f"unreachable: {error}") from error
             if status == 200:
                 return body["choices"][0]["message"]["content"]
             if status != 429:

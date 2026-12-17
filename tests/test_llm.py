@@ -55,3 +55,22 @@ def test_all_providers_failing_raises(tmp_path):
     client = LLMClient(make_config(tmp_path), transport, lambda s: None)
     with pytest.raises(LLMError):
         client.chat([{"role": "user", "content": "x"}])
+
+
+def test_dead_network_falls_through_to_llm_error(tmp_path):
+    def transport(url, headers, payload, timeout):
+        raise ConnectionError("network is off")
+
+    client = LLMClient(make_config(tmp_path), transport, lambda s: None)
+    with pytest.raises(LLMError, match="unreachable"):
+        client.chat([{"role": "user", "content": "x"}])
+
+
+def test_dead_first_provider_still_reaches_second(tmp_path):
+    def transport(url, headers, payload, timeout):
+        if "http://a" in url:
+            raise ConnectionError("down")
+        return ok("from b")
+
+    client = LLMClient(make_config(tmp_path), transport, lambda s: None)
+    assert client.chat([{"role": "user", "content": "x"}]) == "from b"
