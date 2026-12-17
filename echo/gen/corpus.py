@@ -148,7 +148,7 @@ def apply_clone(
     index = indexes[int(rng.integers(len(indexes)))]
     generator = cloners[int(rng.integers(len(cloners)))]
     source = turns[index]
-    reference = (source.audio, TARGET_SR)
+    reference = (source.audio, TARGET_SR, source.text)
     voice = Voice(
         id=f"clone_{target}",
         generator=generator,

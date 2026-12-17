@@ -68,3 +68,27 @@ def test_synthesizer_clone_uses_reference_of_base():
     audio = synth.say("namaste dost", cloned, "hi", "neutral", by_id)
     assert audio.dtype == np.float32 and len(audio) > 0
     assert cloned.clone_of in synth.references
+
+
+def test_mms_has_one_test_only_voice_per_language():
+    voices = [v for v in make_bank() if v.generator == "mms_tts"]
+    assert {v.lang for v in voices} == {"hi", "en"}
+    assert {v.pool for v in voices} == {"test"}
+    assert all(v.clone_of is None for v in voices)
+
+
+def test_code_switch_turns_reach_adapter_with_a_single_language():
+    seen = []
+
+    class Recorder:
+        def synthesize(self, text, voice, lang, emotion, reference):
+            seen.append(lang)
+            return np.zeros(1600, dtype=np.float32), 16000
+
+    from echo.gen.tts import Synthesizer
+
+    bank = make_bank()
+    base = next(v for v in bank if not v.clone_of and v.generator == "indic_parler_tts")
+    synth = Synthesizer({"indic_parler_tts": Recorder()})
+    synth.say("kal meeting hai", base, "hi-en", "neutral", {})
+    assert seen == ["hi"]

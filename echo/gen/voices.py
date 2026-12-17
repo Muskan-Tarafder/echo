@@ -66,6 +66,25 @@ def _base_voices(langs: list[str], per_lang: int, rng: np.random.Generator):
     return voices
 
 
+def _own_voices(name: str, gen, langs: list[str]) -> list[Voice]:
+    if name == BASE_GENERATOR:
+        return []
+    if gen.role != "heldout":
+        raise ValueError(f"{name}: only held-out generators may skip cloning")
+    return [
+        Voice(
+            id=f"{name}__{lang}",
+            generator=name,
+            lang=lang,
+            gender="unknown",
+            description="",
+            pool="test",
+        )
+        for lang in langs
+        if lang in gen.langs
+    ]
+
+
 def build_voice_bank(
     generators: GeneratorFile, langs: list[str], per_lang: int, seed: int
 ) -> list[Voice]:
@@ -74,6 +93,7 @@ def build_voice_bank(
     bank = list(bases)
     for name, gen in generators.generators.items():
         if not gen.clones:
+            bank += _own_voices(name, gen, langs)
             continue
         for base in bases:
             if base.lang not in gen.langs:

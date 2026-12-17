@@ -15,7 +15,7 @@ class TTSAdapter(Protocol):
         voice: Voice,
         lang: str,
         emotion: str,
-        reference: tuple[np.ndarray, int] | None,
+        reference: tuple[np.ndarray, int, str] | None,
     ) -> tuple[np.ndarray, int]: ...
 
 
@@ -29,7 +29,7 @@ class DummyTTS:
         voice: Voice,
         lang: str,
         emotion: str,
-        reference: tuple[np.ndarray, int] | None = None,
+        reference: tuple[np.ndarray, int, str] | None = None,
     ) -> tuple[np.ndarray, int]:
         seed = sum(ord(c) for c in voice.identity)
         pitch = 110.0 + (seed % 120)
@@ -62,7 +62,7 @@ class ParlerTTS:
         voice: Voice,
         lang: str,
         emotion: str,
-        reference: tuple[np.ndarray, int] | None = None,
+        reference: tuple[np.ndarray, int, str] | None = None,
     ) -> tuple[np.ndarray, int]:
         description = f"{voice.description} The speaker sounds {emotion}."
         desc = self.desc_tokenizer(description, return_tensors="pt").to(self.device)
@@ -89,7 +89,7 @@ class XTTSv2:
         voice: Voice,
         lang: str,
         emotion: str,
-        reference: tuple[np.ndarray, int] | None = None,
+        reference: tuple[np.ndarray, int, str] | None = None,
     ) -> tuple[np.ndarray, int]:
         import os
         import tempfile
@@ -105,7 +105,72 @@ class XTTSv2:
         return np.asarray(wave, dtype=np.float32), 24000
 
 
-UNSUPPORTED = {"indicf5", "cosyvoice"}
+class IndicF5:
+    def __init__(self, device: str = "cuda") -> None:
+        from transformers import AutoModel
+
+        self.model = AutoModel.from_pretrained(
+            "ai4bharat/IndicF5", trust_remote_code=True
+        ).to(device)
+
+    def synthesize(
+        self,
+        text: str,
+        voice: Voice,
+        lang: str,
+        emotion: str,
+        reference: tuple[np.ndarray, int, str] | None = None,
+    ) -> tuple[np.ndarray, int]:
+        import os
+        import tempfile
+
+        import soundfile as sf
+
+        if reference is None:
+            raise ValueError("IndicF5 needs a reference clip")
+        with tempfile.TemporaryDirectory() as folder:
+            ref_path = os.path.join(folder, "ref.wav")
+            sf.write(ref_path, reference[0], reference[1])
+            wave = self.model(text, ref_audio_path=ref_path, ref_text=reference[2])
+        wave = np.asarray(wave)
+        if wave.dtype == np.int16:
+            wave = wave.astype(np.float32) / 32768.0
+        return wave.astype(np.float32), 24000
+
+
+class MMSTTS:
+    models = {"hi": "facebook/mms-tts-hin", "en": "facebook/mms-tts-eng"}
+
+    def __init__(self, device: str = "cuda") -> None:
+        self.device = device
+        self.loaded: dict = {}
+
+    def _load(self, lang: str):
+        if lang not in self.loaded:
+            from transformers import AutoTokenizer, VitsModel
+
+            name = self.models[lang]
+            model = VitsModel.from_pretrained(name).to(self.device)
+            self.loaded[lang] = (model, AutoTokenizer.from_pretrained(name))
+        return self.loaded[lang]
+
+    def synthesize(
+        self,
+        text: str,
+        voice: Voice,
+        lang: str,
+        emotion: str,
+        reference: tuple[np.ndarray, int, str] | None = None,
+    ) -> tuple[np.ndarray, int]:
+        import torch
+
+        model, tokenizer = self._load(voice.lang)
+        inputs = tokenizer(text, return_tensors="pt").to(self.device)
+        with torch.no_grad():
+            wave = model(**inputs).waveform
+        return wave.squeeze().cpu().numpy().astype(np.float32), int(
+            model.config.sampling_rate
+        )
 
 
 def make_adapter(name: str, device: str = "cuda") -> TTSAdapter:
@@ -115,22 +180,25 @@ def make_adapter(name: str, device: str = "cuda") -> TTSAdapter:
         return ParlerTTS(device)
     if name == "xtts_v2":
         return XTTSv2(device)
-    if name in UNSUPPORTED:
-        raise NotImplementedError(f"{name} adapter is not written yet")
+    if name == "indicf5":
+        return IndicF5(device)
+    if name == "mms_tts":
+        return MMSTTS(device)
     raise KeyError(name)
 
 
 class Synthesizer:
     def __init__(self, adapters: dict[str, TTSAdapter]) -> None:
         self.adapters = adapters
-        self.references: dict[str, tuple[np.ndarray, int]] = {}
+        self.references: dict[str, tuple[np.ndarray, int, str]] = {}
 
     def _reference(self, voice: Voice, bank: dict[str, Voice]):
         base = bank[voice.clone_of]
         if base.id not in self.references:
             adapter = self.adapters[base.generator]
             args = (REFERENCE_TEXT, base, base.lang, "neutral", None)
-            self.references[base.id] = adapter.synthesize(*args)
+            wave, sr = adapter.synthesize(*args)
+            self.references[base.id] = (wave, sr, REFERENCE_TEXT)
         return self.references[base.id]
 
     def say(
@@ -143,7 +211,8 @@ class Synthesizer:
     ) -> np.ndarray:
         reference = self._reference(voice, bank) if voice.clone_of else None
         adapter = self.adapters[voice.generator]
-        audio, sr = adapter.synthesize(text, voice, lang, emotion, reference)
+        spoken = lang.split("-")[0]
+        audio, sr = adapter.synthesize(text, voice, spoken, emotion, reference)
         return resample(audio, sr, TARGET_SR)
 
 
