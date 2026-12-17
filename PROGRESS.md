@@ -22,7 +22,7 @@ emotion. Held-out TTS systems are now IndicF5 and MMS-TTS (CosyVoice dropped).
 | 2 | Generated corpus and attack suite | IN PROGRESS (code done and tested on fake TTS; real corpus needs a GPU) |
 | 3 | Baseline pipeline | IN PROGRESS (code done and tested with stubs; real run needs a GPU) |
 | 4 | Multi-task model training | not started |
-| 5 | Scene graph and anomaly engine | not started |
+| 5 | Scene graph and anomaly engine | IN PROGRESS (code done, tested on synthetic input; needs Phase 4 model to measure) |
 | 6 | Reasoning and explainability | not started |
 | 7 | Serving and real-time | not started |
 | 8 | Evaluation suite | not started |
@@ -83,6 +83,22 @@ emotion. Held-out TTS systems are now IndicF5 and MMS-TTS (CosyVoice dropped).
 - [ ] Baseline runs end to end on every test set without manual steps (only proven with stubs)
 - [x] Output scene JSON validates against the schema (Pydantic, also rejects alerts citing missing segments)
 - [ ] Baseline numbers exist for every task and language (none yet)
+
+## Phase 5 tasks
+
+- [x] 1. Streaming inference: 4 s windows, 1 s overlap, overlap averaging (`echo/scene/stream.py`)
+- [x] 2. Temporal fusion: merge words, online speaker clustering, smoothing, scene JSON (`echo/scene/fusion.py`)
+- [x] 3. Detectors: deepfake, splice, speaker consistency, env mismatch (`echo/anomaly/`); stress is stretch and skipped
+- [~] 4. Score fusion: logistic fusion + Platt calibration + profiles written; not yet fitted on real validation data
+- [x] 5. Alert builder: type, span, score, evidence signals, cited segments (`echo/anomaly/engine.py`)
+
+## Phase 5 acceptance criteria
+
+- [x] Scene JSON valid (schema rejects alerts that cite missing segments; tested)
+- [~] Speaker IDs stable over a long stream: 300 turns, 3 speakers, under 2% swaps on synthetic embeddings; real embeddings not tested
+- [ ] Precision / recall / F1 per attack type, seen and held-out (needs the model)
+- [ ] Splice alerts within 1 s of the true boundary (needs real scenes)
+- [ ] False-alarm rate per profile on clean clips (needs real scenes)
 
 ## Needs you (I cannot do these)
 

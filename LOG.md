@@ -216,3 +216,59 @@ its model card, so it is the most likely to need a one-line fix.
 ### Rough size
 10 hours is about 400 scenes at 1 to 1.5 minutes each. Ask the LLM for about
 600 scripts (`--n-scripts 600`) so enough survive validation and dedupe.
+
+---
+
+## Phase 5: Scene graph and anomaly engine
+
+### The idea in one paragraph
+The Phase 4 model will give rough per-window guesses. This phase turns
+them into one clean timeline (who spoke, what, in which language) and then
+asks "does anything look wrong?". Four checks: a fake voice, a pasted-in
+piece of audio, a speaker who suddenly sounds different, and a background
+that does not fit what people say. Each check produces a small set of numbers
+(signals). A score and a threshold decide if an alert is raised. The alert
+carries the signals as evidence.
+
+### What was built
+
+| Piece | File | In plain words |
+|---|---|---|
+| Windows | `echo/scene/stream.py` | Cuts audio into 4 s windows, runs the model, averages the overlaps so there are no seams. |
+| Merge | `echo/scene/fusion.py` | Removes duplicate words in overlaps, gives each voice a stable ID (S1, S2, ...), picks the language, emotion and sounds per speech region. |
+| Channel features | `echo/anomaly/features.py` | Background noise level, bandwidth (phone line vs full), flatness, echo decay. |
+| Detectors | `echo/anomaly/*.py` | One file per alert type, each returning candidates with signals. |
+| Fusion | `echo/anomaly/fusion.py` | Small logistic regression and Platt calibration, written in numpy, saved as JSON. |
+| Profiles | `configs/profiles/` | Defence reacts at lower scores than enterprise. |
+| Engine | `echo/anomaly/engine.py` | Runs everything and builds the alerts. |
+
+### The honest result
+The splice detector is weak on our fake corpus: AUC 0.66 on held-out scenes.
+I first tried a hand-set threshold on the features: it flagged clean scenes
+almost as often as spliced ones (a sound starting up looks like a splice). So
+the engine uses learned fusion instead, and `docs/anomaly_design.md` records
+the number and says not to quote it. The real answer waits for real TTS audio.
+
+### Bugs found while building
+- The bandwidth feature crashed on silent audio (index past the end). Fixed.
+- A test seam sat too close to another, so its measurement window mixed two
+  channels. The test was wrong, not the code. Seams are now spaced out.
+
+### Decisions I made (rulings)
+- **Detectors never decide alone.** They return signals; one scoring step with thresholds per profile decides. That keeps profiles a one-file change.
+- **Fallback rules when no fusion is trained**, so the engine works on day one: spoof score as is; drift x3; clash share; seam score.
+- **Placeholder thresholds** (defence 0.35, government 0.5, enterprise 0.7) until calibrated on real validation output.
+- **Speaker drift counts only for a returning speaker.** A first appearance has nothing to compare against.
+- **The environment table is 7 settings**, with a test that keeps it under 10 (plan: keep it small and explainable).
+- **No stress detector**: stretch goal.
+
+### What is NOT done (honest list)
+- Nothing here has run on real model output. The Phase 4 model does not exist yet.
+- The three open acceptance items need real scenes: per-attack-type F1 on seen
+  and held-out generators, splice localisation within 1 s, and false alarms per profile.
+- Fusion weights are untrained for deepfake, speaker and env: fixed rules are in use.
+
+### Try it yourself
+```
+.venv/bin/pytest tests/test_anomaly_splice.py tests/test_anomaly_engine.py tests/test_scene_fusion.py
+```
