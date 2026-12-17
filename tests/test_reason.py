@@ -227,3 +227,10 @@ def test_guard_number_rules_allow_rounding_and_percent_but_not_inventions():
     assert guard.check_text("score 0.12", scene) != []
     assert guard.check_text("score 0.55", scene) != []
     assert guard.check_text("ended at 40 seconds", scene) != []
+
+
+def test_offline_config_uses_only_the_local_provider():
+    from echo.common.config import load_config
+
+    config = load_config("configs/llm_offline.yaml", LLMConfig)
+    assert config.fallback_order == ["local"]

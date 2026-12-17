@@ -23,7 +23,7 @@ emotion. Held-out TTS systems are now IndicF5 and MMS-TTS (CosyVoice dropped).
 | 3 | Baseline pipeline | IN PROGRESS (code done and tested with stubs; real run needs a GPU) |
 | 4 | Multi-task model training | not started |
 | 5 | Scene graph and anomaly engine | IN PROGRESS (code done, tested on synthetic input; needs Phase 4 model to measure) |
-| 6 | Reasoning and explainability | not started |
+| 6 | Reasoning and explainability | IN PROGRESS (code done, tested with a scripted fake LLM; needs a real LLM review) |
 | 7 | Serving and real-time | not started |
 | 8 | Evaluation suite | not started |
 | 9 | Showcase website | not started |
@@ -99,6 +99,21 @@ emotion. Held-out TTS systems are now IndicF5 and MMS-TTS (CosyVoice dropped).
 - [ ] Precision / recall / F1 per attack type, seen and held-out (needs the model)
 - [ ] Splice alerts within 1 s of the true boundary (needs real scenes)
 - [ ] False-alarm rate per profile on clean clips (needs real scenes)
+
+## Phase 6 tasks
+
+- [x] 1. Prompt templates: summary, alert_explain, qa; strict JSON checked by Pydantic (`echo/reason/prompts/`, `schemas.py`)
+- [x] 2. Grounding guard: bad citations, invented speakers, languages, sounds, numbers; one retry; then a template (`guard.py`)
+- [~] 3. Providers: Groq, Gemini, OpenRouter through `llm.py`; offline config for a local Qwen server (`configs/llm_offline.yaml`); never run against a real LLM
+- [~] 4. Saliency: occlusion maps as PNG, linked in the alert (Grad-CAM swapped for occlusion; see LOG)
+- [~] 5. Grounding eval: sheet generator and reader written (`scripts/grounding_sheet.py`); the 100-alert manual review is not done
+
+## Phase 6 acceptance criteria
+
+- [x] 100% of outputs pass schema validation (after retry or fallback): the fallback always passes; tested on 100 random scenes
+- [ ] Above 90% of sampled rationales fully grounded (needs a real LLM and a person)
+- [x] Offline mode produces valid output with the network off (tested with a dead transport)
+- [~] Saliency PNG for every deepfake and event alert (works in tests; not run on real scenes)
 
 ## Needs you (I cannot do these)
 

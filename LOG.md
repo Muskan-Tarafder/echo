@@ -272,3 +272,53 @@ the number and says not to quote it. The real answer waits for real TTS audio.
 ```
 .venv/bin/pytest tests/test_anomaly_splice.py tests/test_anomaly_engine.py tests/test_scene_fusion.py
 ```
+
+---
+
+## Phase 6: Reasoning and explainability
+
+### The idea in one paragraph
+The anomaly engine gives numbers. An analyst wants a sentence. A free LLM
+can write the sentence, but it can also make things up. So every answer is
+checked against the scene before it is shown: if it names a speaker, a
+language, a sound or a number that is not in the scene, it is rejected, the
+model gets one more try with the exact error, and after that a fixed template
+takes over. The user never sees an unchecked answer.
+
+### What was built
+
+| Piece | File | In plain words |
+|---|---|---|
+| Output shapes | `echo/reason/schemas.py` | Summary (3-5 lines), alert rationale, question answer. All must cite segment numbers. |
+| Prompts | `echo/reason/prompts/*.txt` | Three plain text templates. |
+| Guard | `echo/reason/guard.py` | The five checks listed in `docs/explainability.md`. |
+| Reasoner | `echo/reason/reasoner.py` | Ask, check, retry once, else fall back. Reports which path was taken. |
+| Templates | `echo/reason/templates.py` | The fallback text, built only from scene values. |
+| Saliency | `echo/reason/saliency.py` | Heat map PNG of which sounds drove an alert. |
+| Grounding sheet | `echo/reason/grounding.py`, `scripts/grounding_sheet.py` | Samples 100 alerts into a CSV for a person to mark. |
+
+### Bugs found while building
+- **The guard let an invented number through.** "0.12" passed because I
+  allowed a percent match with a loose tolerance, and a scene containing 0.0
+  matched anything tiny. Percent matching now applies only to whole numbers
+  against scores between 0 and 1.
+- **A dead network crashed the LLM client** with a raw error instead of
+  moving to the next provider. Offline mode needs that to work. The client
+  now treats an unreachable server as a failed provider. Fixed and tested.
+
+### Decisions I made (rulings)
+- **Rounding is allowed, invention is not.** "7.3" for 7.25 passes; "7.9" does not. Strict matching would reject honest answers, and the retry costs a free-tier call.
+- **Occlusion saliency instead of Grad-CAM.** Works with any model, no gradients, testable now. Costs about 270 model calls per 2 seconds of audio.
+- **Fallback text is deliberately plain.** It is the safety net, so it only uses scene values.
+- **Only alerts and one summary per clip go to the LLM**, to save free-tier quota (plan pitfall).
+- **Offline server is Ollama on port 11434** in `configs/llm_offline.yaml`. Change the URL if you run something else.
+
+### What is NOT done (honest list)
+- No real LLM has answered anything. The tests use a scripted fake. The "above 90% grounded" criterion needs a real LLM and a person with the CSV.
+- QLoRA fine-tuning of the local model is optional in the plan and skipped.
+- Saliency has only run on test tones, not on real model scores.
+
+### Try it yourself
+```
+.venv/bin/pytest tests/test_reason.py tests/test_reason_saliency.py
+```

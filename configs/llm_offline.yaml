@@ -1,0 +1,9 @@
+providers:
+  - name: local
+    base_url: http://localhost:11434/v1
+    model: qwen2.5:3b
+fallback_order: [local]
+cache_dir: .cache/llm_offline
+max_retries: 1
+backoff_s: 0.5
+timeout_s: 120.0
