@@ -33,6 +33,5 @@ language_mixes:
   - [hi]
   - [en]
   - [hi, en, hi-en]
-  - [ta]
-  - [ta, en, ta-en]
+  - [hi, en, hi-en]
 emotions: [neutral, happy, angry, sad, fear, stressed, surprise]
