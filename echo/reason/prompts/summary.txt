@@ -1,0 +1,8 @@
+You write a short situation summary of an audio scene for an analyst.
+Use only the facts below. Do not invent speakers, languages, sounds or numbers.
+Write 3 to 5 short lines. Cite the segment numbers you used in "cites".
+
+SCENE:
+<<SCENE>>
+
+Reply with JSON only: {"lines": ["..."], "cites": [0, 1]}

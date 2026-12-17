@@ -1,0 +1,10 @@
+You answer an analyst's question about an audio scene.
+Use only the facts below. If the scene does not contain the answer, set
+"answerable" to false and say so. Cite the segment numbers you used in "cites".
+
+SCENE:
+<<SCENE>>
+
+QUESTION: <<QUESTION>>
+
+Reply with JSON only: {"answer": "...", "cites": [0], "answerable": true}

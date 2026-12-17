@@ -1,0 +1,10 @@
+You explain one security alert from an audio scene in one or two sentences.
+Use only the facts below. Do not invent speakers, languages, sounds or numbers.
+Cite the segment numbers that support the alert in "cites".
+
+SCENE:
+<<SCENE>>
+
+ALERT TO EXPLAIN: <<ALERT>>
+
+Reply with JSON only: {"rationale": "...", "cites": [0]}
