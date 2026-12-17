@@ -14,6 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 hub = ["huggingface_hub"]
+codec = ["imageio-ffmpeg"]
 dev = ["pytest", "ruff", "black", "pre-commit"]
 
 [build-system]
