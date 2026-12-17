@@ -17,3 +17,14 @@ def eer(scores: list[float], labels: list[int]) -> tuple[float, float]:
     thresholds, miss, false_alarm = det_points(scores, labels)
     index = int(np.argmin(np.abs(miss - false_alarm)))
     return float((miss[index] + false_alarm[index]) / 2), float(thresholds[index])
+
+
+def roc_auc(scores: list[float], labels: list[int]) -> float:
+    values = np.asarray(scores, dtype=float)
+    truth = np.asarray(labels, dtype=int)
+    positives, negatives = values[truth == 1], values[truth == 0]
+    if positives.size == 0 or negatives.size == 0:
+        raise ValueError("AUC needs both classes")
+    greater = (positives[:, None] > negatives[None, :]).sum()
+    ties = (positives[:, None] == negatives[None, :]).sum()
+    return float((greater + 0.5 * ties) / (positives.size * negatives.size))
