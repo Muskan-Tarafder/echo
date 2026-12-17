@@ -1,0 +1,5 @@
+generators:
+  indic_parler_tts: {role: train, langs: [hi, en, ta, te], clones: false}
+  xtts_v2: {role: train, langs: [hi, en], clones: true}
+  indicf5: {role: heldout, langs: [hi, en, ta, te], clones: true}
+  cosyvoice: {role: heldout, langs: [hi, en], clones: true}

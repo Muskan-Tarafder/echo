@@ -1,0 +1,10 @@
+snr_db: [0, 20]
+rooms:
+  dry: 0.05
+  small_reverb: 0.25
+  medium_reverb: 0.5
+  large_reverb: 0.9
+codecs: [none, amr_nb, gsm, opus_low, mp3_low, radio_bandpass]
+gap_s: [0.15, 1.2]
+overlap_prob: 0.12
+overlap_s: [0.2, 0.8]

@@ -1,0 +1,16 @@
+settings:
+  office: [keyboard, office_hum, phone_ring]
+  street: [traffic, horn, crowd, siren]
+  field: [wind, vehicle_engine, footsteps, birds]
+  radio_room: [radio_static, office_hum, alarm]
+  home: [tv_background_speech, door, dog]
+  vehicle: [vehicle_engine, horn, wind]
+  market: [crowd, music, horn]
+clashes:
+  office: [field, street, market]
+  street: [office, home, radio_room]
+  field: [office, market, home]
+  radio_room: [market, street, home]
+  home: [field, street, vehicle]
+  vehicle: [office, home, radio_room]
+  market: [office, radio_room, field]

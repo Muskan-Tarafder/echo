@@ -1,0 +1,38 @@
+scenarios:
+  defence_radio:
+    description: short radio check-in between a base and field units
+    settings: [field, radio_room]
+    speakers: [2, 3]
+    turns: [6, 14]
+  field_report:
+    description: a person reports what they see to a control room
+    settings: [street, field]
+    speakers: [2, 3]
+    turns: [6, 16]
+  help_desk:
+    description: a caller and an agent solving a service problem
+    settings: [office, home]
+    speakers: [2, 2]
+    turns: [8, 24]
+  enterprise_meeting:
+    description: colleagues discussing a project in a meeting room
+    settings: [office]
+    speakers: [3, 5]
+    turns: [12, 30]
+  emergency_call:
+    description: a caller and an operator in an urgent situation
+    settings: [street, home, vehicle]
+    speakers: [2, 2]
+    turns: [6, 16]
+  casual_call:
+    description: two friends or relatives chatting on the phone
+    settings: [home, market, vehicle]
+    speakers: [2, 2]
+    turns: [8, 24]
+language_mixes:
+  - [hi]
+  - [en]
+  - [hi, en, hi-en]
+  - [ta]
+  - [ta, en, ta-en]
+emotions: [neutral, happy, angry, sad, fear, stressed, surprise]
