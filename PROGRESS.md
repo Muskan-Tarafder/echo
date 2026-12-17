@@ -12,7 +12,7 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 |---|---|---|
 | 1 | Repo setup and public data foundation | IN PROGRESS (code done, real data pending) |
 | 2 | Generated corpus and attack suite | IN PROGRESS (code done and tested on fake TTS; real corpus needs a GPU) |
-| 3 | Baseline pipeline | not started |
+| 3 | Baseline pipeline | IN PROGRESS (code done and tested with stubs; real run needs a GPU) |
 | 4 | Multi-task model training | not started |
 | 5 | Scene graph and anomaly engine | not started |
 | 6 | Reasoning and explainability | not started |
@@ -61,6 +61,21 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 - [~] Labels line up with audio within 100 ms: checked automatically on fake audio; the 30-clip listen test on real TTS is still to do
 - [x] Corpus build is reproducible from a seed (test: same seed gives byte-identical audio and manifests)
 
+## Phase 3 tasks
+
+- [~] 1. Baseline components: Silero VAD, Whisper, pyannote, emotion, events, AASIST (adapters written, never run)
+- [x] 1b. Baseline anomaly rules: spoof threshold, no splice, keyword-vs-event env check
+- [x] 2. Runner: manifest in, scene JSON out, resumes (`eval/runners/baseline.py`)
+- [x] 3. Metrics: WER/CER, EER, DER, UA/WA, event F1/AP, span P/R/F1, RTF (basic versions, Phase 8 adds t-DCF and DET plots)
+- [ ] 3b. First metrics pass on real test sets (needs GPU + data)
+- [~] 4. `docs/baseline_report.md` written as a template with no numbers; failure analysis waits for the run
+
+## Phase 3 acceptance criteria
+
+- [ ] Baseline runs end to end on every test set without manual steps (only proven with stubs)
+- [x] Output scene JSON validates against the schema (Pydantic, also rejects alerts citing missing segments)
+- [ ] Baseline numbers exist for every task and language (none yet)
+
 ## Needs you (I cannot do these)
 
 - Request access today: IEMOCAP, VoxCeleb, AudioSet, Hugging Face gated sets (Common Voice, IndicVoices)
@@ -70,6 +85,9 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 
 - Listen to Tamil/Telugu TTS samples early; drop to one language if poor
 - Decide the clone-attack ethics question (see LOG.md, Phase 2, "Open question")
+
+- Accept the pyannote model terms on Hugging Face and set `HF_TOKEN`
+- Run the baseline on Kaggle (command is in `docs/baseline_report.md`)
 
 ## Next up
 

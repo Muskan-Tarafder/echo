@@ -136,3 +136,55 @@ deepfake test because every TTS turn is already "fake".
 .venv/bin/pytest tests/test_gen_build.py
 ```
 On Kaggle, with real TTS: `python scripts/build_corpus.py --hours 100 --seed 0 --n-scripts 3000 --real-manifests data/manifests/common_voice_hi.jsonl --event-manifests data/manifests/esc50.jsonl`
+
+---
+
+## Phase 3: Baseline pipeline
+
+### The idea in one paragraph
+Before training anything, we need a yardstick: what do ready-made models
+do on our data? The baseline glues six pretrained models together (find
+speech, transcribe, split by speaker, read emotion, name sounds, score
+fakeness) and writes the same "scene JSON" Echo will write later. Echo's
+whole claim is "better than this", so this must be honest and simple.
+
+### What was built
+
+| Piece | File | In plain words |
+|---|---|---|
+| Scene JSON | `echo/scene/schema.py` | The shared output shape: segments (who, language, words, emotion, sounds, fake score) and alerts with evidence. Rejects an alert that points at a segment that does not exist. |
+| Component slots | `echo/baseline/components.py` | Six plug-in slots (VAD, ASR, diarizer, emotion, events, spoof). Anything with the right method fits. |
+| Real adapters | `echo/baseline/models.py` | Silero, Whisper, pyannote, wav2vec2 emotion, AST sounds, AASIST. Load lazily so tests do not need them. |
+| Pipeline | `echo/baseline/pipeline.py` | Wires the slots and applies the baseline alert rules. |
+| Metrics | `eval/metrics/*.py` | WER/CER, EER, DER, accuracy, event F1, anomaly P/R/F1, speed. |
+| Scoring | `eval/report/baseline_metrics.py` | Matches scene output to ground truth and groups by public vs generated, language, seen vs held-out generator. |
+| Runner | `eval/runners/baseline.py` | `python -m eval.runners.baseline ...` writes scenes and `baseline_results.json`. Resumes if interrupted. |
+
+### A bug the tests caught
+The word-error metric split Hindi words apart. Python's "word character"
+rule does not count Devanagari vowel signs, so "नमस्ते" was cut into pieces
+and Hindi WER would have been wrong. Text cleaning now keeps letters,
+combining marks and digits and drops only punctuation.
+
+### Baseline alert rules (on purpose weak)
+- deepfake: spoof score above 0.5
+- splice: never raised (the baseline has no splice detector)
+- env mismatch: transcript keywords say "office" but the sounds heard clash with office
+
+### Decisions I made (rulings)
+- **Events model is AST (AudioSet), not BEATs/PANNs**: it loads in two lines through Hugging Face. Fewer things to break.
+- **Whisper via the `openai-whisper` package**, one language label per speech region. It cannot say "hi-en". So LID is reported two ways: exact, and "component" (naming either language of a code-switched segment counts).
+- **Emotion is scored only on labels both sides know** (neutral, happy, angry, sad). The pretrained model has just four.
+- **Events are scored as clip-level sets (F1) for now.** Proper mAP needs scores and comes in Phase 8.
+- **Metrics are plain and local** (own EER, DER code) so they are tested and have no heavy dependency. Phase 8 adds t-DCF and plots.
+- **Models are pinned by name in `configs/baseline.yaml`**; exact package versions get added to the report after the first real run.
+
+### What is NOT done (honest list)
+- None of the six real models has run. The adapters follow each library's documented usage as I remember it and may need small fixes on the first GPU run. The AASIST one is the most likely (it comes from a research repo, not a package).
+- No baseline numbers exist. `docs/baseline_report.md` is a template. The failure analysis (which clips break, and why) can only be written after the run.
+- The three acceptance items that need real data and models are still open.
+
+### Try it yourself
+```
+.venv/bin/pytest tests/test_baseline_pipeline.py tests/test_baseline_runner.py tests/test_metrics.py
+```
