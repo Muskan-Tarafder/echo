@@ -188,3 +188,31 @@ combining marks and digits and drops only punctuation.
 ```
 .venv/bin/pytest tests/test_baseline_pipeline.py tests/test_baseline_runner.py tests/test_metrics.py
 ```
+
+---
+
+## Scope cut: 10 hours, Hindi and English only
+
+You had a deadline, so the build target shrank. What changed in the code:
+
+- `configs/gen/scenarios.yaml`: only hi, en and hi-en mixes. The code-switch mix is listed twice so it is picked more often, since it is the headline case.
+- `configs/gen/generators.yaml`: Parler and XTTS train; **IndicF5 and MMS-TTS are held out** (CosyVoice dropped: hard to install on Kaggle).
+- Defaults in `scripts/build_corpus.py`: `--langs hi,en`, 60 voices per language. At 60, the test pool has 6 voices per language, enough for a scene of 5 speakers.
+- MMS-TTS cannot clone and has one voice per language, so its voices are made directly in the bank, test pool only.
+
+### A bug found on the way
+A code-switch turn is tagged `hi-en`. That tag was passed straight to the TTS
+adapters, and XTTS only accepts a single language code like `hi`. Adapters now
+get the first language of the pair. Covered by a test.
+
+### Also changed
+Cloning adapters need the words spoken in the reference clip. The reference is
+now `(audio, sample_rate, text)` instead of just audio and rate.
+
+### Honest status
+Still no adapter has run on a GPU. IndicF5's call signature is from memory of
+its model card, so it is the most likely to need a one-line fix.
+
+### Rough size
+10 hours is about 400 scenes at 1 to 1.5 minutes each. Ask the LLM for about
+600 scripts (`--n-scripts 600`) so enough survive validation and dedupe.

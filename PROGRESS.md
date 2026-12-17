@@ -6,6 +6,14 @@ The full spec lives in `plan.md`.
 
 Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ ] not started
 
+## Scope cut (deadline mode)
+
+Agreed with you: **10 hours of generated audio, Hindi and English only.**
+Tamil/Telugu, Urdu, Bangla, Mandarin are stretch. VoxCeleb, IEMOCAP and
+AudioSet are skipped (slow approvals); ESC-50 covers sounds, CREMA-D covers
+emotion. Held-out TTS systems are now IndicF5 and MMS-TTS (CosyVoice dropped).
+`plan.md` is unchanged: read its 100+ hours and Tamil items as stretch.
+
 ## Phase map
 
 | # | Phase | Status |
@@ -45,13 +53,13 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 
 - [x] 1. Script generation from an LLM, strict JSON, dedupe, IDs (`echo/gen/scripts.py`)
 - [x] 2. Voice bank with train/val/test pools, no overlap (`echo/gen/voices.py`)
-- [~] 3. Speech synthesis: Parler + XTTS adapters written but never run; IndicF5 + CosyVoice NOT written
+- [~] 3. Speech synthesis: all four adapters written (Parler, XTTS, IndicF5, MMS), none run on a GPU yet
 - [x] 4. Scene assembly: gaps, overlap, ground-truth segments (`echo/gen/assemble.py`)
 - [~] 5. Acoustics: background at SNR, room, codecs (AMR/GSM need a full ffmpeg; emulated here)
 - [x] 6. Attacks: clone, splice, env_mismatch, replay, all logged with exact spans
 - [x] 7. Bona fide pool: real public speech mixed in as real speakers
 - [x] 8. Build command: `scripts/build_corpus.py` (--hours --seed --attack-rate --langs)
-- [ ] 9. Real corpus build: 100+ hours, pushed to HF Hub (needs GPU + datasets from Phase 1)
+- [ ] 9. Real corpus build: 10 hours, hi + en (needs GPU + Phase 1 data). Keep private until the ethics question is answered
 
 ## Phase 2 acceptance criteria
 
@@ -88,6 +96,22 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 
 - Accept the pyannote model terms on Hugging Face and set `HF_TOKEN`
 - Run the baseline on Kaggle (command is in `docs/baseline_report.md`)
+
+## Kaggle run order (T4 notebook, internet on, HF_TOKEN secret set)
+
+```
+git clone https://github.com/Muskan-Tarafder/echo && cd echo
+pip install -e ".[baseline,codec,hub]" TTS parler-tts
+python scripts/download.py esc50
+python scripts/download.py common_voice
+python scripts/convert.py --dataset esc50 --root data/raw/esc50/ESC-50-master --out data/manifests/esc50.jsonl
+python scripts/convert.py --dataset common_voice --root data/raw/common_voice/hi --lang hi --out data/manifests/cv_hi.jsonl
+python scripts/build_corpus.py --hours 10 --n-scripts 600 --seed 0 \
+  --real-manifests data/manifests/cv_hi.jsonl \
+  --event-manifests data/manifests/esc50.jsonl
+```
+Paths for Common Voice depend on how the download lays out files: check with
+`ls data/raw/common_voice` first and tell me what you see if the convert fails.
 
 ## Next up
 
