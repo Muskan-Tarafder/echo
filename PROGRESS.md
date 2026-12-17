@@ -148,3 +148,10 @@ Paths for Common Voice depend on how the download lays out files: check with
 
 On Kaggle: finish Phase 1 data, write IndicF5 + CosyVoice adapters, build the real corpus.
 Then Phase 3 (baseline pipeline).
+
+## Showcase site (preview)
+- [x] Static site in `web/` with precomputed example scenes (builds clean)
+- [ ] Look at it in a browser and fix layout
+- [ ] Replace stand-in audio with real or TTS speech
+- [ ] Deploy on Vercel (root directory `web`)
+- [ ] Phase 7 server, Phase 8 evaluation: not done; the site does not use them

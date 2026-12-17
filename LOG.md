@@ -322,3 +322,12 @@ takes over. The user never sees an unchecked answer.
 ```
 .venv/bin/pytest tests/test_reason.py tests/test_reason_saliency.py
 ```
+
+## Showcase site (preview build)
+
+- Built the website in `web/` (Next.js, static export, deployable to Vercel as is).
+- Pages: Home, Console, Attack lab, About. No Benchmarks or Dataset page yet, because there are no real numbers to show.
+- The calls on the site are **precomputed examples**. `scripts/make_demo_assets.py` makes the scenes and a stand-in sound track (tones shaped like speech, not real speech). The scene files pass the real scene validator.
+- Uploading your own audio does nothing yet: the page says so. No accuracy numbers appear anywhere.
+- To swap in real audio later, replace the mp3 files in `web/public/samples/` and keep the timings in the scene file in step.
+- Not checked in a browser yet (the Chrome extension was not connected). It builds cleanly.
