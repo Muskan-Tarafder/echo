@@ -336,3 +336,8 @@ takes over. The user never sees an unchecked answer.
 - Replaced the tone-based audio with real spoken Hindi/Hinglish using the Hindi voice that ships with macOS (Lekha). English words are written in Devanagari first so they sound natural. The second speaker is the same voice lowered in pitch; the "cloned" turns are the same voice with the phase smeared so it sounds slightly synthetic. It is still text-to-speech, not real people.
 - Timings in every scene now follow the real length of each spoken line.
 - Layout: one shared column, home page shortened (full transcript lives in the Console), alerts sit beside their spectrogram, fixed the Attack lab page overflowing sideways.
+
+### Framing, dial and flow pass
+- Home now opens with the stakes (three ways a call lies, why current tools miss it, who needs it) and the proof right after the headline. About was rewritten the same way. README got the same "why this matters" section.
+- The profile switch became a real control: a threshold slider plus the three presets, shared across Home, Console and Attack lab. Dragging it fades alert regions in and out on the waveform, and a tile board shows how the six example calls land (caught, missed, false alarm, clear). Tampered/genuine labels on the examples are set by hand, so this shows the trade-off, not accuracy.
+- Motion: one headline reveal on load, smooth alert transitions, a sticky nav with an active-page marker. Reduced-motion is respected.

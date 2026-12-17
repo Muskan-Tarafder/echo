@@ -3,13 +3,12 @@ import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import ProfileSwitch from "./ProfileSwitch";
 import SceneView from "./SceneView";
-import { ProfileName, samples, sceneById } from "@/lib/data";
+import { samples, sceneById } from "@/lib/data";
 
 export default function ConsoleClient() {
   const params = useSearchParams();
   const initial = params.get("scene");
   const [id, setId] = useState(samples.some((s) => s.id === initial) ? initial! : "loan");
-  const [profile, setProfile] = useState<ProfileName>("government");
   const [picked, setPicked] = useState<string | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
@@ -45,10 +44,10 @@ export default function ConsoleClient() {
         </aside>
         <div className="main">
           <div className="demo-bar">
-            <p>Alert profile</p>
-            <ProfileSwitch value={profile} onChange={setProfile} />
+            <p>How much doubt should raise an alert?</p>
+            <ProfileSwitch />
           </div>
-          <SceneView entry={sceneById(id)} profile={profile} />
+          <SceneView entry={sceneById(id)} />
         </div>
       </div>
     </div>

@@ -327,17 +327,17 @@ scene(
         seg(0.4, 3.8, "A", "hi", "हेलो, क्या आप सुन पा रहे हैं?"),
         seg(4.2, 8.0, "B", "hi", "हाँ, आवाज़ थोड़ी कट रही है।"),
         seg(8.4, 12.9, "A", "hi-en", "मैं आपकी booking confirm कर रही हूँ, tomorrow सुबह दस बजे।"),
-        seg(13.3, 17.1, "B", "hi-en", "ठीक है, thank you, मैं time पर पहुँच जाऊँगा।", spoof=0.44, sim=0.78),
+        seg(13.3, 17.1, "B", "hi-en", "ठीक है, thank you, मैं time पर पहुँच जाऊँगा।", spoof=0.56, sim=0.78),
         seg(17.5, 19.5, "A", "hi", "धन्यवाद।"),
     ]),
     alerts=[alert(
-        "a1", "deepfake", (13.3, 17.1), 0.44, [3],
-        {"spoof_score": 0.44, "speaker_sim": 0.78},
-        "Low confidence. The line is heavily compressed, and compression can "
-        "look like synthetic speech. Shown only under the strictest profile.",
+        "a1", "deepfake", (13.3, 17.1), 0.56, [3],
+        {"spoof_score": 0.56, "speaker_sim": 0.78},
+        "Borderline. The line is heavily compressed, and compression can "
+        "look like synthetic speech. It only shows under the defence and government profiles.",
     )],
     qa=[
-        ("Is this call trustworthy?", "Very likely yes. One turn scored 0.44 for synthetic speech, which is low and probably caused by the poor line.", [3]),
+        ("Is this call trustworthy?", "Very likely yes. One turn scored 0.56 for synthetic speech, which is borderline and probably caused by the poor line.", [3]),
     ],
 )  # fmt: skip
 
@@ -457,6 +457,8 @@ def main():
         events = [dict(t=[a, b], cls=c) for a, b, c in item.get("events", [])]
         entries.append(dict(
             id=item["id"], group=item["group"], title=item["title"],
+            attack=item["id"] in ("loan", "statement", "courier")
+            or item["id"] in ("lab_clone", "lab_splice", "lab_env"),
             blurb=item["blurb"], audio=f"/samples/{item['id']}.mp3",
             duration=round(len(audio) / SR, 2), peaks=peaks, events=events,
             scene=json.loads(scene_obj.model_dump_json()),

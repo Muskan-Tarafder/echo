@@ -1,18 +1,16 @@
 "use client";
-import { useState } from "react";
 import ProfileSwitch from "./ProfileSwitch";
 import SceneView from "./SceneView";
-import { ProfileName, sceneById } from "@/lib/data";
+import { sceneById } from "@/lib/data";
 
 export default function HomeDemo() {
-  const [profile, setProfile] = useState<ProfileName>("government");
   return (
     <section className="demo">
       <div className="demo-bar">
-        <p>Press play. The marked stretch is where the caller&rsquo;s voice stops being theirs.</p>
-        <ProfileSwitch value={profile} onChange={setProfile} />
+        <p>Press play. The shaded stretch is where the caller&rsquo;s voice stops being theirs.</p>
+        <ProfileSwitch />
       </div>
-      <SceneView entry={sceneById("loan")} profile={profile} feature />
+      <SceneView entry={sceneById("loan")} feature />
     </section>
   );
 }

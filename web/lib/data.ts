@@ -21,6 +21,7 @@ export type Alert = {
 export type Entry = {
   id: string;
   group: "sample" | "lab";
+  attack: boolean;
   title: string;
   blurb: string;
   audio: string;
@@ -49,8 +50,25 @@ export const alertLabel: Record<string, string> = {
   stress: "Vocal stress",
 };
 
-export const visibleAlerts = (entry: Entry, profile: ProfileName) =>
-  entry.scene.alerts.filter((a) => a.score >= (profiles[profile][a.type] ?? 0.5));
+export type Setting = { mode: ProfileName | "custom"; t: number };
+export const presetSetting = (mode: ProfileName): Setting => ({ mode, t: profiles[mode].deepfake });
+export const thresholdFor = (s: Setting, type: string) =>
+  s.mode === "custom" ? s.t : (profiles[s.mode][type] ?? 0.5);
+export const isShown = (a: Alert, s: Setting) => a.score >= thresholdFor(s, a.type);
+export const visibleAlerts = (entry: Entry, s: Setting) =>
+  entry.scene.alerts.filter((a) => isShown(a, s));
+export const settingName = (s: Setting) => (s.mode === "custom" ? "custom" : s.mode);
+
+const AUTH_TYPES = ["deepfake", "splice", "env_mismatch", "speaker_inconsistency"];
+export type Outcome = "caught" | "missed" | "false alarm" | "clear";
+export const outcomeFor = (entry: Entry, s: Setting): { outcome: Outcome; top: number | null; line: number } => {
+  const alerts = entry.scene.alerts.filter((a) => AUTH_TYPES.includes(a.type));
+  const top = alerts.length ? alerts.reduce((m, a) => (a.score > m.score ? a : m)) : null;
+  const flagged = alerts.some((a) => isShown(a, s));
+  const line = top ? thresholdFor(s, top.type) : thresholdFor(s, "deepfake");
+  const outcome: Outcome = entry.attack ? (flagged ? "caught" : "missed") : flagged ? "false alarm" : "clear";
+  return { outcome, top: top ? top.score : null, line };
+};
 
 export const speakerIndex = (id: string | null) => (id ? Number(id.split("_")[1]) || 0 : 0);
 export const speakerName = (id: string | null) => `Speaker ${speakerIndex(id) + 1}`;

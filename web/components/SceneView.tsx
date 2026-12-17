@@ -2,17 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Entry, ProfileName, alertLabel, clock, pretty, profiles, speakerIndex, speakerName,
-  visibleAlerts,
+  Alert, Entry, alertLabel, clock, isShown, pretty, settingName, speakerIndex, speakerName,
+  thresholdFor,
 } from "@/lib/data";
+import { useSetting } from "./SettingContext";
 
 const LANE_COLORS = ["#6FA3D6", "#E0A93B", "#8FC9A8"];
 const ROW = 14;
 
 function Instrument({
-  entry, time, alerts, onSeek, scanning,
+  entry, time, alerts, shown, onSeek, scanning,
 }: {
-  entry: Entry; time: number; alerts: ReturnType<typeof visibleAlerts>;
+  entry: Entry; time: number; alerts: Alert[]; shown: Set<string>;
   onSeek: (t: number) => void; scanning: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
@@ -47,14 +48,17 @@ function Instrument({
           onSeek(((e.clientX - r.left) / r.width) * d);
         }}
       >
-        {alerts.map((a) => (
-          <g key={a.id}>
-            <rect x={x(a.t[0])} y={0} width={Math.max(4, x(a.t[1]) - x(a.t[0]))} height={h}
-              className="alert-band" />
-            <rect x={x(a.t[0])} y={0} width={Math.max(4, x(a.t[1]) - x(a.t[0]))} height={3}
-              className="alert-cap" />
-          </g>
-        ))}
+        {alerts.map((a) => {
+          const on = shown.has(a.id);
+          const live = on && time >= a.t[0] && time <= a.t[1];
+          const bw = Math.max(4, x(a.t[1]) - x(a.t[0]));
+          return (
+            <g key={a.id} className={`band ${on ? "on" : "off"} ${live ? "live" : ""}`}>
+              <rect x={x(a.t[0])} y={0} width={bw} height={h} className="alert-band" />
+              <rect x={x(a.t[0])} y={0} width={bw} height={3} className="alert-cap" />
+            </g>
+          );
+        })}
         {entry.peaks.map((p, i) => {
           const px = ((i + 0.5) / n) * w;
           const hh = Math.max(1.5, p * waveH * 0.95);
@@ -92,9 +96,9 @@ function Instrument({
 }
 
 export default function SceneView({
-  entry, profile, compact = false, feature = false, revealed = true, scanning = false, autoLabel,
+  entry, compact = false, feature = false, revealed = true, scanning = false, autoLabel,
 }: {
-  entry: Entry; profile: ProfileName; compact?: boolean; feature?: boolean; revealed?: boolean;
+  entry: Entry; compact?: boolean; feature?: boolean; revealed?: boolean;
   scanning?: boolean; autoLabel?: string;
 }) {
   const audio = useRef<HTMLAudioElement>(null);
@@ -103,8 +107,12 @@ export default function SceneView({
   const [open, setOpen] = useState<number | null>(null);
   const raf = useRef(0);
 
-  const alerts = revealed ? visibleAlerts(entry, profile) : [];
-  const hidden = revealed ? entry.scene.alerts.length - alerts.length : 0;
+  const { setting } = useSetting();
+  const profile = settingName(setting);
+  const every = revealed ? entry.scene.alerts : [];
+  const alerts = every.filter((a) => isShown(a, setting));
+  const shown = new Set(alerts.map((a) => a.id));
+  const hidden = every.length - alerts.length;
   const flagged = new Set(alerts.flatMap((a) => a.evidence.segments));
 
   const tick = useCallback(() => {
@@ -170,7 +178,7 @@ export default function SceneView({
           </div>
           {autoLabel && <span className="panel-tag">{autoLabel}</span>}
         </div>
-        <Instrument entry={entry} time={time} alerts={alerts} onSeek={(t) => seek(t)} scanning={scanning} />
+        <Instrument entry={entry} time={time} alerts={every} shown={shown} onSeek={(t) => seek(t)} scanning={scanning} />
         <div className="legend">
           {Array.from({ length: speakers }).map((_, i) => (
             <span key={i}><i style={{ background: LANE_COLORS[i % 3] }} />Speaker {i + 1}</span>
@@ -185,12 +193,12 @@ export default function SceneView({
         <>
           <div className="verdict">
             {alerts.length === 0 ? (
-              <p className="ok"><b>No alerts.</b> Nothing in this scene crossed the {profile} threshold.</p>
+              <p className="ok"><b>No alerts.</b> Nothing in this scene crossed the {profile} line.</p>
             ) : (
               <p className="bad"><b>{alerts.length} {alerts.length === 1 ? "alert" : "alerts"}.</b> {Array.from(new Set(alerts.map((a) => alertLabel[a.type]))).join(", ")}.</p>
             )}
             {hidden > 0 && (
-              <p className="quiet">{hidden} lower-confidence {hidden === 1 ? "note is" : "notes are"} hidden under the {profile} profile (alert threshold {profiles[profile].deepfake}).</p>
+              <p className="quiet">{hidden} lower-confidence {hidden === 1 ? "note is" : "notes are"} below the {profile} line ({thresholdFor(setting, entry.scene.alerts.find((a) => !shown.has(a.id))!.type).toFixed(2)}). Raise sensitivity to see {hidden === 1 ? "it" : "them"}.</p>
             )}
           </div>
 

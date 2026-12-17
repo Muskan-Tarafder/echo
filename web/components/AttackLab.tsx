@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import ProfileSwitch from "./ProfileSwitch";
 import SceneView from "./SceneView";
-import { ProfileName, sceneById } from "@/lib/data";
+import { sceneById } from "@/lib/data";
 
 const ATTACKS = [
   { id: "lab_clone", label: "Clone a voice", text: "One turn is replaced with a synthetic copy of the speaker." },
@@ -12,7 +12,6 @@ const ATTACKS = [
 
 export default function AttackLab() {
   const [attack, setAttack] = useState(ATTACKS[0].id);
-  const [profile, setProfile] = useState<ProfileName>("government");
   const [stage, setStage] = useState<"idle" | "running" | "done">("idle");
 
   useEffect(() => setStage("idle"), [attack]);
@@ -39,16 +38,16 @@ export default function AttackLab() {
         <button className="run" onClick={run} disabled={stage === "running"}>
           {stage === "running" ? "Analysing both calls" : stage === "done" ? "Run again" : "Run Echo on both"}
         </button>
-        <ProfileSwitch value={profile} onChange={setProfile} />
+        <ProfileSwitch />
       </div>
       <div className="pair">
         <div>
           <h2>Original</h2>
-          <SceneView entry={sceneById("lab_clean")} profile={profile} compact revealed={stage === "done"} scanning={stage === "running"} />
+          <SceneView entry={sceneById("lab_clean")} compact revealed={stage === "done"} scanning={stage === "running"} />
         </div>
         <div>
           <h2>After the attack</h2>
-          <SceneView entry={sceneById(attack)} profile={profile} compact revealed={stage === "done"} scanning={stage === "running"} />
+          <SceneView entry={sceneById(attack)} compact revealed={stage === "done"} scanning={stage === "running"} />
         </div>
       </div>
     </div>
