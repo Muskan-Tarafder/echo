@@ -7,8 +7,10 @@ the scene JSON only needs the same timings.
 Run: python scripts/make_demo_assets.py
 """
 
+import copy
 import json
 import subprocess
+import sys
 from pathlib import Path
 
 import imageio_ffmpeg
@@ -19,58 +21,15 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import soundfile as sf  # noqa: E402
 import yaml  # noqa: E402
+from demo_voice import speak  # noqa: E402
 from scipy import signal as sps  # noqa: E402
 
 from echo.scene.schema import Scene  # noqa: E402
 
 SR = 16000
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
 OUT = ROOT / "web" / "public"
-VOICES = {
-    "A": dict(f0=205, vib=4.0, buzz=0.0),
-    "B": dict(f0=118, vib=3.0, buzz=0.0),
-    "B_clone": dict(f0=121, vib=0.0, buzz=0.35),
-}
-VOWELS = [(730, 1090), (270, 2290), (300, 870), (530, 1840), (660, 1720)]
-
-
-def syllable(rng, f0, vib, buzz, dur):
-    n = int(dur * SR)
-    t = np.arange(n) / SR
-    f = f0 * (1 + 0.04 * np.sin(2 * np.pi * (vib or 0.001) * t + rng.uniform(0, 6)))
-    f = f * (1 + (0.02 * rng.standard_normal() if vib else 0.0))
-    phase = 2 * np.pi * np.cumsum(f) / SR
-    f1, f2 = VOWELS[rng.integers(len(VOWELS))]
-    out = np.zeros(n)
-    for k in range(1, 28):
-        freq = k * f0
-        if freq > 5500:
-            break
-        gain = np.exp(-(((freq - f1) / 160) ** 2)) + 0.6 * np.exp(
-            -(((freq - f2) / 260) ** 2)
-        )
-        out += (gain + 0.03 / k) * np.sin(k * phase)
-    if buzz:
-        out += buzz * 0.4 * np.sin(2 * np.pi * 6200 * t) * np.sin(np.pi * t / dur)
-    out += 0.05 * rng.standard_normal(n)
-    return out * np.hanning(n)
-
-
-def speech(rng, voice, dur):
-    cfg = VOICES[voice]
-    out = np.zeros(int(dur * SR))
-    pos = 0.0
-    while pos < dur - 0.1:
-        step = 0.17 if cfg["buzz"] else rng.uniform(0.14, 0.26)
-        if rng.random() < 0.08:
-            pos += 0.18
-            continue
-        syl = syllable(rng, cfg["f0"], cfg["vib"], cfg["buzz"], step)
-        a = int(pos * SR)
-        b = min(len(out), a + len(syl))
-        out[a:b] += syl[: b - a]
-        pos += step * 0.92
-    return out / (np.abs(out).max() + 1e-9) * 0.55
 
 
 def noise(rng, n, lo, hi, level):
@@ -115,7 +74,7 @@ def telephone(x):
     return y
 
 
-def build_audio(spec, seed):
+def build_audio(spec, pieces, seed):
     rng = np.random.default_rng(seed)
     n = int(spec["dur"] * SR)
     mix = np.zeros(n)
@@ -125,13 +84,48 @@ def build_audio(spec, seed):
     for t0, t1, cls in spec.get("overlays", []):
         a, b = int(t0 * SR), min(n, int(t1 * SR))
         mix[a:b] += overlay(rng, cls, b - a)
-    for seg in spec["segs"]:
-        a, b = int(seg["t"][0] * SR), min(n, int(seg["t"][1] * SR))
-        piece = speech(rng, seg["voice"], seg["t"][1] - seg["t"][0] + 0.05)
+    for seg_, piece in zip(spec["segs"], pieces, strict=True):
+        a = int(seg_["t"][0] * SR)
+        b = min(n, a + len(piece))
         mix[a:b] += piece[: b - a]
     if spec.get("phone"):
         mix = telephone(mix) + noise(rng, n, 300, 3400, 0.01)
     return np.clip(mix / max(1.0, np.abs(mix).max() / 0.9), -1, 1)
+
+
+def retime(item, pieces):
+    """Move everything onto the real length of each spoken line."""
+    spec = item["spec"]
+    segs = spec["segs"]
+    old, new = [0.0], [0.0]
+    cursor = 0.0
+    prev_end = 0.0
+    for seg_, piece in zip(segs, pieces, strict=True):
+        start = cursor + (seg_["t"][0] - prev_end if prev_end else seg_["t"][0])
+        end = start + len(piece) / SR
+        old += [seg_["t"][0], seg_["t"][1]]
+        new += [start, end]
+        cursor, prev_end = end, seg_["t"][1]
+    old.append(spec["dur"])
+    new.append(cursor + max(0.6, spec["dur"] - prev_end))
+    # a stretched line can overlap the next one's old boundary: keep knots increasing
+    for i in range(1, len(old)):
+        old[i] = max(old[i], old[i - 1] + 1e-3)
+        new[i] = max(new[i], new[i - 1] + 1e-3)
+
+    def w(t):
+        return round(float(np.interp(t, old, new)), 2)
+
+    out = copy.deepcopy(item)
+    sp = out["spec"]
+    sp["dur"] = w(spec["dur"])
+    sp["bg"] = [(w(a), w(b), k) for a, b, k in spec["bg"]]
+    sp["overlays"] = [(w(a), w(b), c) for a, b, c in spec.get("overlays", [])]
+    for seg_, piece, start in zip(sp["segs"], pieces, new[1:-1:2], strict=True):
+        seg_["t"] = (round(start, 2), round(start + len(piece) / SR, 2))
+    out["alerts"] = [{**a, "t": (w(a["t"][0]), w(a["t"][1]))} for a in item["alerts"]]
+    out["events"] = [(w(a), w(b), c) for a, b, c in item.get("events", [])]
+    return out
 
 
 def seg(t0, t1, voice, lang, text, emotion="neutral", spoof=0.04, sim=0.86, ev=None):
@@ -178,7 +172,7 @@ def lab_variant(kind):
         alerts = [alert(
             "a1", "splice", (13.1, 13.7), 0.76, [2, 3],
             {"noise_floor_jump": 0.81, "spectral_shift": 0.64},
-            "The background noise changes abruptly at 13.4 seconds, from room "
+            "The background noise changes abruptly at {a1} seconds, from room "
             "hum to flat hiss, as if this turn were recorded somewhere else.",
         )]  # fmt: skip
     if kind == "env":
@@ -240,12 +234,12 @@ scene(
     alerts=[alert(
         "a1", "deepfake", (13.0, 26.4), 0.91, [3, 5],
         {"spoof_score": 0.93, "speaker_sim": 0.49},
-        "From 13.0 seconds the caller's voice looks synthetic (score 0.93) and "
+        "From {a1} seconds the caller's voice looks synthetic (score 0.93) and "
         "no longer matches how the same person sounded earlier (similarity "
         "0.49). The synthetic stretch is where the OTP and date of birth are given.",
     )],
     qa=[
-        ("Who sounds fake?", "Speaker 2, from 13.0 seconds onward. Their first turn is genuine; the later two are flagged.", [3, 5]),
+        ("Who sounds fake?", "Speaker 2, from {a1} seconds onward. Their first turn is genuine; the later two are flagged.", [3, 5]),
         ("What was said while the voice was flagged?", "The speaker read out a one-time password and a date of birth, and asked for same-day approval.", [3, 5]),
         ("How sure is Echo?", "The alert score is 0.91, with a synthetic-voice score of 0.93 on the first flagged turn.", [3]),
     ],
@@ -264,16 +258,16 @@ scene(
     alerts=[
         alert("a1", "splice", (13.3, 13.9), 0.78, [2, 3],
               {"noise_floor_jump": 0.81, "spectral_shift": 0.66},
-              "The room noise changes abruptly at 13.6 seconds: the low hum "
+              "The room noise changes abruptly at {a1} seconds: the low hum "
               "disappears and a flat hiss takes over. The next sentence also "
               "contradicts the one before it."),
         alert("a2", "splice", (18.0, 18.6), 0.64, [3, 4],
               {"noise_floor_jump": 0.62, "spectral_shift": 0.55},
-              "The original room hum returns at 18.3 seconds, which is where "
+              "The original room hum returns at {a2} seconds, which is where "
               "the inserted section ends."),
     ],
     qa=[
-        ("Was the recording edited?", "Yes. Two seams were found, at 13.6 and 18.3 seconds, and the section between them has a different background.", [2, 3, 4]),
+        ("Was the recording edited?", "Yes. Two seams were found, at {a1} and {a2} seconds, and the section between them has a different background.", [2, 3, 4]),
         ("What is in the edited section?", "A single turn in which the speaker says they did call someone, which contradicts what they said in the previous turn.", [3]),
     ],
 )  # fmt: skip
@@ -322,7 +316,7 @@ scene(
     )],
     qa=[
         ("What happened?", "The caller reports a crowded area where someone broke a shop window, near a bus stop on Market Road.", [1, 3]),
-        ("Which sounds are in the background?", "A crowd throughout, breaking glass around 5 seconds, and a siren from 12 seconds.", [1, 3]),
+        ("Which sounds are in the background?", "A crowd throughout, breaking glass early on, and a siren in the second half.", [1, 3]),
     ],
 )  # fmt: skip
 
@@ -392,8 +386,24 @@ def main():
         profiles[name] = raw["thresholds"]
     entries = []
     for index, item in enumerate(SCENES):
+        pieces = [
+            speak(g["text"], g["voice"], g["emotion"]) for g in item["spec"]["segs"]
+        ]
+        item = retime(item, pieces)
         spec = item["spec"]
-        audio = build_audio(spec, seed=100 + index)
+        stamp = {
+            "{"
+            + a["id"]
+            + "}": f"{sum(a['t']) / 2 if a['type'] == 'splice' else a['t'][0]:.1f}"
+            for a in item["alerts"]
+        }
+
+        def fill(text, stamp=stamp):
+            for key, val in stamp.items():
+                text = text.replace(key, val)
+            return text
+
+        audio = build_audio(spec, pieces, seed=100 + index)
         wav = OUT / "samples" / f"{item['id']}.wav"
         mp3 = wav.with_suffix(".mp3")
         sf.write(wav, audio, SR)
@@ -435,7 +445,7 @@ def main():
             alerts.append(dict(
                 id=a["id"], type=a["type"], t=a["t"], score=a["score"],
                 evidence=dict(segments=a["segs"], signals=a["signals"], saliency=image),
-                rationale=a["rationale"],
+                rationale=fill(a["rationale"]),
             ))  # fmt: skip
         scene_obj = Scene.model_validate(
             dict(clip_id=item["id"], segments=segments, alerts=alerts, latency_ms=None)
@@ -446,7 +456,7 @@ def main():
             blurb=item["blurb"], audio=f"/samples/{item['id']}.mp3",
             duration=round(len(audio) / SR, 2), peaks=peaks, events=events,
             scene=json.loads(scene_obj.model_dump_json()),
-            qa=[dict(q=q, a=a, cites=c) for q, a, c in item["qa"]],
+            qa=[dict(q=q, a=fill(a), cites=c) for q, a, c in item["qa"]],
         ))  # fmt: skip
         print("built", item["id"])
     (OUT / "data" / "scenes.json").write_text(
