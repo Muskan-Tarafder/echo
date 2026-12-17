@@ -1,0 +1,15 @@
+plan.md.bak
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.superpowers/
+.cache/
+data/raw/*
+data/generated/*
+data/manifests/*.jsonl
+!data/**/.gitkeep
+*.egg-info/
+node_modules/
+.env

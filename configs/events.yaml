@@ -1,0 +1,34 @@
+classes:
+  traffic: {esc50: [], audioset: ["Traffic noise, roadway noise"]}
+  siren: {esc50: [siren], audioset: ["Siren", "Emergency vehicle"]}
+  gunshot_impulse: {esc50: [fireworks], audioset: ["Gunshot, gunfire", "Explosion"]}
+  crowd: {esc50: [], audioset: ["Crowd", "Hubbub, speech noise, speech babble"]}
+  keyboard: {esc50: [keyboard_typing, mouse_click], audioset: ["Computer keyboard"]}
+  office_hum: {esc50: [], audioset: ["Hum", "Mains hum"]}
+  vehicle_engine: {esc50: [engine], audioset: ["Engine", "Motor vehicle (road)"]}
+  rain: {esc50: [rain, thunderstorm], audioset: ["Rain"]}
+  wind: {esc50: [wind], audioset: ["Wind"]}
+  footsteps: {esc50: [footsteps], audioset: ["Walk, footsteps"]}
+  door: {esc50: [door_wood_knock, door_wood_creaks], audioset: ["Door"]}
+  alarm: {esc50: [clock_alarm], audioset: ["Alarm", "Smoke detector, smoke alarm"]}
+  phone_ring: {esc50: [], audioset: ["Telephone bell ringing", "Ringtone"]}
+  radio_static: {esc50: [], audioset: ["Static", "White noise"]}
+  machinery: {esc50: [washing_machine, vacuum_cleaner, chainsaw, hand_saw], audioset: ["Machinery"]}
+  dog: {esc50: [dog], audioset: ["Dog"]}
+  birds: {esc50: [chirping_birds, crow, rooster, hen], audioset: ["Bird"]}
+  livestock: {esc50: [cow, pig, sheep], audioset: ["Livestock, farm animals, working animals"]}
+  insects: {esc50: [insects, crickets], audioset: ["Insect"]}
+  music: {esc50: [], audioset: ["Music"]}
+  tv_background_speech: {esc50: [], audioset: ["Television", "Radio"]}
+  helicopter: {esc50: [helicopter], audioset: ["Helicopter"]}
+  aircraft: {esc50: [airplane], audioset: ["Aircraft"]}
+  train: {esc50: [train], audioset: ["Train"]}
+  horn: {esc50: [car_horn], audioset: ["Vehicle horn, car horn, honking"]}
+  glass_breaking: {esc50: [glass_breaking], audioset: ["Shatter"]}
+  fire: {esc50: [crackling_fire], audioset: ["Fire"]}
+  water: {esc50: [water_drops, pouring_water, sea_waves, toilet_flush], audioset: ["Water"]}
+  applause: {esc50: [clapping], audioset: ["Applause"]}
+  cough: {esc50: [coughing, sneezing], audioset: ["Cough"]}
+  laughter: {esc50: [laughing], audioset: ["Laughter"]}
+  baby_cry: {esc50: [crying_baby], audioset: ["Baby cry, infant cry"]}
+  bells: {esc50: [church_bells, clock_tick], audioset: ["Bell"]}

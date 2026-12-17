@@ -1,0 +1,79 @@
+datasets:
+  esc50:
+    kind: url
+    location: https://github.com/karoldvl/ESC-50/archive/master.zip
+    license: CC BY-NC 3.0 (verify per clip)
+    tasks: [events]
+  common_voice:
+    kind: hf
+    location: mozilla-foundation/common_voice_17_0
+    license: CC0
+    tasks: [asr, lid]
+    note: gated, needs HF token and accepted terms
+  kathbath:
+    kind: hf
+    location: ai4bharat/Kathbath
+    license: verify
+    tasks: [asr, lid]
+  indicvoices:
+    kind: hf
+    location: ai4bharat/IndicVoices
+    license: verify
+    tasks: [asr, lid]
+    note: gated, needs HF token
+  mlaad:
+    kind: hf
+    location: mueller91/MLAAD
+    license: verify
+    tasks: [spoof]
+  in_the_wild:
+    kind: hf
+    location: mueller91/In-The-Wild
+    license: verify
+    tasks: [spoof]
+  mucs2021:
+    kind: manual
+    location: https://navana-tech.github.io/MUCS2021/
+    license: verify
+    tasks: [asr, lid]
+  voxconverse:
+    kind: manual
+    location: https://www.robots.ox.ac.uk/~vgg/data/voxconverse/
+    license: CC BY 4.0 annotations, audio from YouTube
+    tasks: [diar]
+  ami:
+    kind: manual
+    location: https://groups.inf.ed.ac.uk/ami/corpus/
+    license: CC BY 4.0
+    tasks: [diar]
+  voxceleb1:
+    kind: manual
+    location: https://www.robots.ox.ac.uk/~vgg/data/voxceleb/
+    license: CC BY 4.0 metadata, audio from YouTube
+    tasks: [speaker]
+    note: needs registration
+  crema_d:
+    kind: manual
+    location: https://github.com/CheyneyComputerScience/CREMA-D
+    license: ODbL
+    tasks: [emotion]
+  esd:
+    kind: manual
+    location: https://hltsingapore.github.io/ESD/
+    license: research use only, verify
+    tasks: [emotion]
+  audioset:
+    kind: manual
+    location: https://research.google.com/audioset/
+    license: CC BY 4.0 labels, audio from YouTube
+    tasks: [events]
+  asvspoof2019:
+    kind: manual
+    location: https://datashare.ed.ac.uk/handle/10283/3336
+    license: ODC-By 1.0
+    tasks: [spoof]
+  asvspoof2021:
+    kind: manual
+    location: https://www.asvspoof.org/index2021.html
+    license: verify
+    tasks: [spoof]
