@@ -11,7 +11,7 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 | # | Phase | Status |
 |---|---|---|
 | 1 | Repo setup and public data foundation | IN PROGRESS (code done, real data pending) |
-| 2 | Generated corpus and attack suite | not started |
+| 2 | Generated corpus and attack suite | IN PROGRESS (code done and tested on fake TTS; real corpus needs a GPU) |
 | 3 | Baseline pipeline | not started |
 | 4 | Multi-task model training | not started |
 | 5 | Scene graph and anomaly engine | not started |
@@ -41,6 +41,26 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 - [x] `llm.py` survives a forced 429 and falls back to the next provider (unit test)
 - [~] Inventory lists a license for every dataset (some say "verify")
 
+## Phase 2 tasks
+
+- [x] 1. Script generation from an LLM, strict JSON, dedupe, IDs (`echo/gen/scripts.py`)
+- [x] 2. Voice bank with train/val/test pools, no overlap (`echo/gen/voices.py`)
+- [~] 3. Speech synthesis: Parler + XTTS adapters written but never run; IndicF5 + CosyVoice NOT written
+- [x] 4. Scene assembly: gaps, overlap, ground-truth segments (`echo/gen/assemble.py`)
+- [~] 5. Acoustics: background at SNR, room, codecs (AMR/GSM need a full ffmpeg; emulated here)
+- [x] 6. Attacks: clone, splice, env_mismatch, replay, all logged with exact spans
+- [x] 7. Bona fide pool: real public speech mixed in as real speakers
+- [x] 8. Build command: `scripts/build_corpus.py` (--hours --seed --attack-rate --langs)
+- [ ] 9. Real corpus build: 100+ hours, pushed to HF Hub (needs GPU + datasets from Phase 1)
+
+## Phase 2 acceptance criteria
+
+- [x] No voice ID or script ID in more than one split (test, on fake TTS)
+- [x] Held-out generators only appear in test (test)
+- [x] No TTS segment is bona fide (test + schema rule)
+- [~] Labels line up with audio within 100 ms: checked automatically on fake audio; the 30-clip listen test on real TTS is still to do
+- [x] Corpus build is reproducible from a seed (test: same seed gives byte-identical audio and manifests)
+
 ## Needs you (I cannot do these)
 
 - Request access today: IEMOCAP, VoxCeleb, AudioSet, Hugging Face gated sets (Common Voice, IndicVoices)
@@ -48,6 +68,10 @@ Legend: [x] done and tested here, [~] code done but not run on real data/GPU, [ 
 - Run the downloads + converters on Kaggle/Colab (big data, not on this laptop)
 - Push to GitHub if you want CI to run
 
+- Listen to Tamil/Telugu TTS samples early; drop to one language if poor
+- Decide the clone-attack ethics question (see LOG.md, Phase 2, "Open question")
+
 ## Next up
 
-Finish Phase 1 on real data, then Phase 2 (generated corpus).
+On Kaggle: finish Phase 1 data, write IndicF5 + CosyVoice adapters, build the real corpus.
+Then Phase 3 (baseline pipeline).

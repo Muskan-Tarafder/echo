@@ -63,3 +63,76 @@ python3.13 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 .venv/bin/python scripts/convert.py --dataset esc50 \
     --root data/raw/esc50/ESC-50-master --out data/manifests/esc50.jsonl
 ```
+
+---
+
+## Phase 2: Generated corpus and attack suite
+
+### The idea in one paragraph
+We cannot record audio, so we write fake conversations with an LLM, turn
+them into speech with TTS voices, mix in real public speech, put them in
+noisy rooms and phone lines, and then attack some of them (fake a voice,
+paste in audio from elsewhere, swap the background). Every label is known
+exactly because we built the audio ourselves.
+
+### The pipeline, in order
+
+| Step | File | In plain words |
+|---|---|---|
+| 1 Scripts | `echo/gen/scripts.py` | Asks the LLM for dialogues as strict JSON. Bad JSON is retried then dropped. Duplicates removed. Each script gets an ID from its text. |
+| 2 Voices | `echo/gen/voices.py` | Makes a bank of voices. Each person ("identity") lives in exactly one of train/val/test. |
+| 3 Speech | `echo/gen/tts.py` | One adapter per TTS system. A fake `DummyTTS` (just tones) lets us test everything without a GPU. |
+| 4 Timeline | `echo/gen/assemble.py` | Puts turns one after another, sometimes overlapping. The labels come straight from where each turn was placed. |
+| 5 Acoustics | `echo/gen/acoustics.py` | Room echo, background sound at a chosen loudness, phone/radio codecs. |
+| 6 Attacks | `echo/gen/attacks.py` | clone, splice, env_mismatch, replay. Each is logged with exact start and end times. |
+| 7 Orchestration | `echo/gen/corpus.py` | Builds each scene, then (sometimes) an attacked twin of it. Writes manifests and the corpus card. |
+| 8 Command | `scripts/build_corpus.py` | One command with `--hours --seed --attack-rate --langs`. |
+
+### How held-out generators stay held out
+Two of the four TTS systems (IndicF5, CosyVoice) are marked `heldout`.
+Their voices only exist for people in the test pool, and scenes that use
+them are only built for test scripts. So the model never hears them while
+training. Test scenes are tagged `generator_set: seen` or `heldout`, and the
+attack test files are split that way (`attack_clone_seen.jsonl`,
+`attack_clone_heldout.jsonl`, ...). Each also contains the clean twin of each
+attacked scene so there are negatives to score against.
+
+### The four attacks
+- **clone**: a real speaker's turn is re-made by a TTS system, using that
+  speaker's own clip as the voice sample. Labeled not-bona-fide.
+- **splice**: a piece of speech from a different scene is inserted between
+  two turns. Different room and noise, so there is a seam. Later labels shift
+  by the inserted length.
+- **env_mismatch**: the script says "office" but the background is something
+  that clashes, like a street.
+- **replay**: one turn is played through an extra room and low-bitrate codec.
+
+### Decisions I made (rulings)
+- **Code-switched turns are made as one utterance**, not chunks glued with a crossfade. The plan warned that crossfade seams make fakes too easy to spot.
+- **Cloning voices share one identity.** A cloning TTS copies a base voice, so the same "person" can be rendered by two systems. That is how a clone attack stays the same person.
+- **Own room-echo code instead of pyroomacoustics**: fewer heavy dependencies, easy to test. Same idea (decaying noise as the echo).
+- **AMR/GSM codecs**: the ffmpeg I could install here has no AMR or GSM encoder. The code uses the real encoder when it exists (Kaggle/Ubuntu ffmpeg does) and otherwise a phone-band approximation. `meta.codec_impl` records which one ran, so you can filter the approximated ones out.
+- **Real voices in a scene** are whole speakers from public datasets, so a speaker is either all real or all TTS. Their transcripts come from the dataset, not the script.
+- **Replay turns are labeled not-bona-fide** with generator `replay`, since a replay is a spoof even though no TTS was used.
+- **Tests use a fake TTS.** Real TTS models are big and need a GPU.
+
+### Open question for you (ethics)
+The clone attack copies the voice of a real person from a public dataset.
+Phase 10's ethics note says "synthetic voices only". These two disagree.
+Until you decide, treat the generated corpus as private: do not push it to
+a public Hugging Face repo. Options: (a) keep as is, document consent
+of the datasets; (b) only clone synthetic voices, which weakens the
+deepfake test because every TTS turn is already "fake".
+
+### What is NOT done (honest list)
+- The two held-out TTS adapters (IndicF5, CosyVoice) are not written, so a real corpus build cannot run yet. The plan needs at least two held out.
+- The Parler and XTTS adapters were written from memory of their APIs and have never run.
+- No real corpus was built: 100+ hours needs a GPU session.
+- The "listen to 30 clips" check on real TTS is still to do.
+- Tests take about 40 seconds because they build small corpora.
+
+### Try it yourself (fake TTS, runs anywhere)
+```
+.venv/bin/pytest tests/test_gen_build.py
+```
+On Kaggle, with real TTS: `python scripts/build_corpus.py --hours 100 --seed 0 --n-scripts 3000 --real-manifests data/manifests/common_voice_hi.jsonl --event-manifests data/manifests/esc50.jsonl`
